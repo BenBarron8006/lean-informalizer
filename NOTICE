@@ -1,0 +1,3 @@
+tests/fixtures/IMO2025_*.structure.json are derived from Lean proofs in
+ByteDance-Seed/Seed-Prover (https://github.com/ByteDance-Seed/Seed-Prover),
+licensed under the Apache License 2.0.

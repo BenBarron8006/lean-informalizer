@@ -4,3 +4,6 @@ out/
 .lake/
 lean414/
 repl414/
+models.log
+*.log
+.env

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "proof_structure.schema.json",
+  "title": "Proof structure (output of the extract stage, input of the clean stage)",
+  "type": "object",
+  "required": ["schema_version", "compiled_without_errors", "errors", "declaration_count", "tactic_count", "declarations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "compiled_without_errors": {"type": "boolean"},
+    "errors": {"type": "array", "description": "Lean error messages, as the REPL reports them"},
+    "declaration_count": {"type": "integer", "minimum": 0},
+    "tactic_count": {"type": "integer", "minimum": 0},
+    "declarations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "name", "start_line", "end_line", "statement", "tactics", "have_steps", "uses_lemmas", "lean_warnings"],
+        "properties": {
+          "kind": {"enum": ["theorem", "lemma"]},
+          "name": {"type": "string", "description": "Name as written in the file (without namespace)"},
+          "start_line": {"type": "integer", "minimum": 1},
+          "end_line": {"type": "integer", "minimum": 1},
+          "statement": {"type": "string", "description": "Header text up to ':='"},
+          "tactics": {"type": "array", "items": {"$ref": "#/$defs/tactic"}},
+          "have_steps": {"type": "array", "items": {"$ref": "#/$defs/tactic"}, "description": "Tactics that start with have, obtain or suffices"},
+          "uses_lemmas": {"type": "array", "items": {"type": "string"}, "description": "Other declarations in the same file that this one uses"},
+          "lean_warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["line", "column", "message"],
+              "properties": {
+                "line": {"type": "integer"},
+                "column": {"type": "integer"},
+                "message": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tactic": {
+      "type": "object",
+      "required": ["line", "column", "tactic", "goal_before"],
+      "properties": {
+        "line": {"type": "integer"},
+        "column": {"type": "integer"},
+        "tactic": {"type": "string"},
+        "goal_before": {"type": "string", "description": "Lean goal state immediately before the tactic runs"}
+      }
+    }
+  }
+}

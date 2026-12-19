@@ -9,7 +9,7 @@ where every claim points back to the Lean step it came from, so a reader can che
 
 ## Pipeline
 
-1. **Extract** (`informalizer/extract_proof_structure.py`, done): compile the proof with the Lean REPL and record,
+1. **Extract** (`informalizer/stages/extract/`, done): compile the proof with the Lean REPL and record,
    for every lemma, its statement, every tactic with the goal before it, every `have` step, and which other lemmas it uses.
 2. **Clean up** (planned): drop unused steps and collapse automation (`simp`, `omega`, `nlinarith`) into routine steps.
 3. **Split** (planned): blocks at lemma and `have` boundaries, ordered bottom-up by the lemma dependency graph.
@@ -17,6 +17,16 @@ where every claim points back to the Lean step it came from, so a reader can che
    key lemmas, and details.
 5. **Check** (planned): every natural-language claim is linked to a Lean goal or `have`, so it can be checked
    by a person or an automatic judge whose error rate has been measured.
+
+## Repo layout
+
+Each stage is an independent folder under `informalizer/stages/` and stages exchange only JSON files defined in
+`schemas/`, so several agents (and several models) can work at once without touching each other's code.
+All model calls go through `informalizer/models/`, so any model (Claude, GPT, Gemini, a local model) can run any stage.
+
+- Rules for AI agents: `AGENTS.md` (Claude Code and Gemini CLI read it through `CLAUDE.md` / `GEMINI.md`)
+- Open work and who owns it: `TASKS.md`
+- Tests (no Lean needed): `pip install -e ".[dev]" && pytest`
 
 ## Setup
 
@@ -46,7 +56,7 @@ cd repl414 && lake build && cd ..
 Put proof files inside the Lean project (for example `lean414/samples/P5.lean`) and run:
 
 ```bash
-python -m informalizer.extract_proof_structure \
+python -m informalizer.stages.extract.extract_proof_structure \
     --lean-project lean414 \
     --repl-binary repl414/.lake/build/bin/repl \
     --proof-file samples/P5.lean \

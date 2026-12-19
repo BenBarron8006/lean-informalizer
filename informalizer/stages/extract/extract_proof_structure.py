@@ -10,8 +10,10 @@ For every lemma/theorem in the file we record:
 It runs the Lean REPL (https://github.com/leanprover-community/repl) on the file,
 so the file must compile in the Lean project you point it at.
 
+Output format: schemas/proof_structure.schema.json
+
 Usage:
-  python -m informalizer.extract_proof_structure \
+  python -m informalizer.stages.extract.extract_proof_structure \
       --lean-project ~/lean414 \
       --repl-binary ~/repl414/.lake/build/bin/repl \
       --proof-file samples/P5.lean \
@@ -84,6 +86,21 @@ def build_structure(repl_output, source_lines):
         declaration["tactics"] = []
         declaration["have_steps"] = []
         declaration["uses_lemmas"] = set()
+        declaration["lean_warnings"] = []
+
+    # Lean's linters flag dead code ("this tactic is never executed", "'ring' tactic does nothing",
+    # "unused variable"). The clean stage uses these, so keep them with the declaration they belong to.
+    for message in repl_output.get("messages", []):
+        if message["severity"] != "warning":
+            continue
+        message_line = message["pos"]["line"]
+        owning_declaration = next(
+            (d for d in declarations if d["start_line"] <= message_line <= d["end_line"]), None
+        )
+        if owning_declaration is not None:
+            owning_declaration["lean_warnings"].append(
+                {"line": message_line, "column": message["pos"]["column"], "message": message["data"]}
+            )
 
     for tactic in repl_output.get("tactics", []):
         tactic_line = tactic["pos"]["line"]
@@ -111,6 +128,7 @@ def build_structure(repl_output, source_lines):
         declaration["uses_lemmas"] = sorted(declaration["uses_lemmas"])
 
     return {
+        "schema_version": 1,
         "compiled_without_errors": len(error_messages) == 0,
         "errors": error_messages,
         "declaration_count": len(declarations),
