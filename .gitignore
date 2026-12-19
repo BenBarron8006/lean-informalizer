@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+out/
+.lake/
+lean414/
+repl414/
